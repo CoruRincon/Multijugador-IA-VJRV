@@ -636,7 +636,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9029584865a14b64e8a074010b792d96, type: 3}
   m_Name: 
   m_EditorClassIdentifier: '::'
-  ancho: 51
+  ancho: 31
   alto: 51
   celda: 1
   semilla: 0

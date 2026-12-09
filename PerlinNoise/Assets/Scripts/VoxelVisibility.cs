@@ -20,7 +20,7 @@ public class VoxelVisibility : MonoBehaviour
     }
 
     public static Color GetHeatColor(float value, float maxHeight, int min = 0) {
-        float t = Mathf.InverseLerp(min, maxHeight, value);
+        float t = Mathf.InverseLerp(min, maxHeight, value-4);
         float hue = Mathf.Lerp(0.66f, 0f, t); // 0.66 = blue, 0 = red
         return Color.HSVToRGB(hue, 1f, 1f);
     }
