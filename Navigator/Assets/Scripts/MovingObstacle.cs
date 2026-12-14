@@ -80,7 +80,7 @@ public class MovingObstacle : MonoBehaviour
                 break;
         }
 
-        Debug.Log(hit.collider);
+        //Debug.Log(hit.collider);
 
         if (hit.collider != null && hit.distance <= transform.localScale.z) {
             positiveMovement = !positiveMovement;
