@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.AI;
+using UnityEngine.UIElements;
 
 public class AgentAI : MonoBehaviour
 {
@@ -43,9 +44,11 @@ public class AgentAI : MonoBehaviour
 
     private Animator anim;
 
-    private bool fetched;
+    public bool fetched;
 
     private int routeIndex;
+
+    [SerializeField]
     Vector3[] randomPatrolTargets;
 
     private void Start() {
@@ -70,7 +73,7 @@ public class AgentAI : MonoBehaviour
             break;
 
             case AgentType.POINT:
-                GetRandomPoint();
+                agent.SetDestination(GetRandomPoint());
             break;
 
             case AgentType.POINT_PATROL:
@@ -78,7 +81,7 @@ public class AgentAI : MonoBehaviour
                 for (int i = 0; i < maxPatrolSize; i++) {
                     randomPatrolTargets[i] = GetRandomPoint();
                 }
-                break;
+            break;
         }
     }
 
@@ -97,7 +100,7 @@ public class AgentAI : MonoBehaviour
 
             case AgentType.PATROL:
                 if (CheckDestinationReached()) {
-                    if (routeIndex >= patrolTarget.Length)
+                    if (routeIndex >= patrolTarget.Length - 1)
                         routeIndex = 0;
                     else
                         routeIndex++;
@@ -120,14 +123,16 @@ public class AgentAI : MonoBehaviour
                 break;
 
             case AgentType.POINT_PATROL:
-                if (CheckDestinationReached()) {
-                    if (routeIndex >= randomPatrolTargets.Length)
-                        routeIndex = 0;
-                    else
-                        routeIndex++;
-                }
+                if (randomPatrolTargets.Length > 0) {
+                    if (CheckDestinationReached()) {
+                        if (routeIndex >= randomPatrolTargets.Length - 1)
+                            routeIndex = 0;
+                        else
+                            routeIndex++;
+                    }
 
-                agent.SetDestination(randomPatrolTargets[routeIndex]);
+                    agent.SetDestination(randomPatrolTargets[routeIndex]);
+                }
 
                 break;
         }
@@ -143,25 +148,30 @@ public class AgentAI : MonoBehaviour
     }
 
     private Vector3 GetRandomPoint() {
-        Vector2 offset = Random.insideUnitCircle * randomPointRadius;
-        Vector3 origin = new Vector3(center.x + offset.x, center.y, center.z + offset.y);
+        for (int i = 0; i < 10; i++) {
+            // New random origin on every attempt
+            Vector2 offset = Random.insideUnitCircle * randomPointRadius;
+            Vector3 origin = new Vector3(center.x + offset.x, center.y, center.z + offset.y);
 
-        if (Physics.Raycast(origin, Vector3.down, out RaycastHit hit, Mathf.Infinity, hitLayers)) {
-            Debug.DrawLine(origin, hit.point, Color.green, 2f);
-            Debug.Log($"Hit {hit.collider.name} at {hit.point}");
-        }
-        else {
+            if (Physics.Raycast(origin, Vector3.down, out RaycastHit hit, Mathf.Infinity, hitLayers)) {
+                // Use the return value, and return the snapped position
+                if (NavMesh.SamplePosition(hit.point, out NavMeshHit navHit, 0.5f, NavMesh.AllAreas)) {
+                    Debug.DrawLine(origin, navHit.position, Color.green, 2f);
+                    return navHit.position;
+                }
+            }
+
             Debug.DrawRay(origin, Vector3.down * 1000f, Color.red, 2f);
-            Debug.Log("Nothing hit");
         }
 
-        return hit.point;
+        Debug.LogWarning("No valid random point found, staying in place");
+        return transform.position;
     }
 
     private Vector3 GetRandomCheckpoint() {
-        Vector3 newPos = patrolTarget[Random.Range(0, patrolTarget.Length - 1)].transform.position;
+        Vector3 newPos = patrolTarget[Random.Range(0, patrolTarget.Length)].transform.position;
         while (newPos == agent.destination){
-            newPos = patrolTarget[Random.Range(0, patrolTarget.Length - 1)].transform.position;
+            newPos = patrolTarget[Random.Range(0, patrolTarget.Length)].transform.position;
         }
         return newPos;
     }
@@ -174,5 +184,11 @@ public class AgentAI : MonoBehaviour
                 return true;
         }
         return false;
+    }
+
+    private void OnTriggerEnter(Collider other) {
+        if (other.CompareTag("Fetch")){
+            fetched = true;
+        }
     }
 }
